@@ -1,5 +1,4 @@
-from vocal_de_effecter.audio import Audio, Audios
-from vocal_de_effecter.show import show_audios
+from vocal_de_effecter.audio import Audio
 from vocal_de_effecter.wet import clear_store_cache, get_store, sample_chain, wet
 
-__all__ = ["Audio", "Audios", "clear_store_cache", "get_store", "sample_chain", "show_audios", "wet"]
+__all__ = ["Audio", "clear_store_cache", "get_store", "sample_chain", "wet"]

@@ -17,12 +17,10 @@ from torch.utils.data import DataLoader
 from torch.utils.tensorboard import SummaryWriter
 from tqdm.auto import tqdm
 
-from vocal_de_effecter.audio import Audio, Audios
 from vocal_de_effecter.config import apply_overrides, load_config
 from vocal_de_effecter.dataset import VocalSetDataset, make_datasets
 from vocal_de_effecter.losses import AudioLoss, si_sdr
 from vocal_de_effecter.models import build_model
-from vocal_de_effecter.show import show_audios
 
 
 def seed_everything(seed: int) -> None:
@@ -140,47 +138,6 @@ def evaluate(
     }
 
 
-@torch.no_grad()
-def show_dataset_samples(
-    model: torch.nn.Module,
-    dataset: VocalSetDataset,
-    *,
-    count: int,
-    device: torch.device,
-    seed: int = 0,
-) -> dict[str, dict[str, Any]]:
-    if count <= 0 or len(dataset) == 0:
-        return {}
-    model.eval()
-    n = min(int(count), len(dataset))
-    indices = sorted(random.Random(seed).sample(range(len(dataset)), n))
-    items = []
-    for idx in indices:
-        item = dataset[idx]
-        wet_tensor = item["wet"][None].to(device)
-        pred = model(wet_tensor)[0].detach().cpu()
-        items.append(
-            Audios(
-                dry=Audio(item["dry"], dataset.sample_rate),
-                wet=Audio(item["wet"], dataset.sample_rate),
-                reconstructed=Audio(pred, dataset.sample_rate),
-                name=Path(item["path"]).stem,
-            )
-        )
-
-    def _metric(a: Audios, attr: str) -> float:
-        audio = getattr(a, attr)
-        return float(si_sdr(audio.mono[None], a.dry.mono[None])[0].item())
-
-    return show_audios(
-        *items,
-        metrics={
-            "wet SI-SDR (dB)": lambda a: _metric(a, "wet"),
-            "SI-SDR (dB)": lambda a: _metric(a, "reconstructed"),
-        },
-    )
-
-
 def _save_checkpoint(
     path: Path,
     *,
@@ -259,8 +216,6 @@ def train(config: dict[str, Any], *, resume: str | None = None) -> dict[str, Any
     grad_clip = float(train_cfg.get("grad_clip", 1.0))
     log_every = int(train_cfg.get("log_every", 20))
     val_every = int(train_cfg.get("val_every", 1))
-    sample_every = int(train_cfg.get("sample_every", 0))
-    n_show_samples = int(train_cfg.get("n_show_samples", 4))
     limit_train = train_cfg.get("limit_train_batches")
     limit_val = train_cfg.get("limit_val_batches")
     limit_test = train_cfg.get("limit_test_batches")
@@ -421,10 +376,6 @@ def train(config: dict[str, Any], *, resume: str | None = None) -> dict[str, Any
                     )
                 else:
                     epochs_without_improvement += 1
-                if sample_every > 0 and (epoch + 1) % sample_every == 0:
-                    show_dataset_samples(
-                        model, val_ds, count=n_show_samples, device=device, seed=seed + epoch
-                    )
 
         _save_checkpoint(
             run_dir / "last.pt",
@@ -458,10 +409,6 @@ def train(config: dict[str, Any], *, resume: str | None = None) -> dict[str, Any
         for key, value in test_metrics.items():
             writer.add_scalar(f"test/{key}", value, 0)
         _append_jsonl(metrics_path, {"type": "test", "step": global_step, **test_metrics})
-    if n_show_samples > 0:
-        show_dataset_samples(
-            model, test_ds, count=n_show_samples, device=device, seed=seed + 10_000
-        )
     writer.close()
     return test_metrics
 

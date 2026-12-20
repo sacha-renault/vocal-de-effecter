@@ -51,7 +51,5 @@ train:
   limit_test_batches: null
   log_every: 25
   val_every: 1
-  sample_every: 0  # >0 shows val samples every N epochs; test samples always shown at end
-  n_show_samples: 4
   early_stopping_patience: 0
   max_steps: null

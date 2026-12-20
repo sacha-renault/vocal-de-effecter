@@ -48,13 +48,3 @@ class Audio:
 
     def to(self, device: torch.device | str) -> Audio:
         return Audio(self.data.to(device), self.sr)
-
-
-@dataclass
-class Audios:
-    """A dry/wet pair, optionally with the model's reconstruction of the dry signal."""
-
-    dry: Audio
-    wet: Audio
-    reconstructed: Audio | None = None
-    name: str | None = None
