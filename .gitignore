@@ -1,0 +1,17 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+.DS_Store
+dataset/
+.ipynb_checkpoints
+
+# just contain the paper & code. Available anywhere: https://facebookresearch.github.io/DeFormer/
+deFormer
