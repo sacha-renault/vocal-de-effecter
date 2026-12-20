@@ -6,7 +6,7 @@ from collections.abc import Mapping, Sequence
 
 import numpy as np
 import torch
-from pedalboard import Pedalboard, Plugin
+from pedalboard import Pedalboard, Plugin  # pyright: ignore[reportPrivateImportUsage]
 
 from vocal_de_effecter.audio import Audio
 from vocal_de_effecter.recipes import DEFAULT_CATEGORY_WEIGHTS, Recipe, builtin_recipes
@@ -55,7 +55,8 @@ def _validate_store(store: Store) -> Store:
 
 
 def _resolve(recipe: Recipe, rng: random.Random) -> Plugin:
-    plugin = recipe(rng) if callable(recipe) else recipe
+    # Plugin instances are themselves callable (they process audio), so check isinstance first.
+    plugin = recipe if isinstance(recipe, Plugin) else recipe(rng)
     if not isinstance(plugin, Plugin):
         raise TypeError(f"recipe returned {type(plugin).__name__}, expected a pedalboard Plugin")
     return plugin
@@ -176,12 +177,12 @@ def wet(
 
 
 __all__ = [
-    "Store",
-    "Recipe",
-    "Pedalboard",
     "DEFAULT_CATEGORY_WEIGHTS",
-    "get_store",
+    "Pedalboard",
+    "Recipe",
+    "Store",
     "clear_store_cache",
+    "get_store",
     "sample_chain",
     "wet",
 ]
