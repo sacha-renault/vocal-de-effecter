@@ -277,10 +277,13 @@ def main() -> None:
             _write_wav(preview / f"{name}_pred.wav", pred, sr)
             grouped.setdefault(ex["group"], []).append(ex)
 
-    # Save spectrogram figures.
+    # Save spectrogram figures (also to assets/ so the run note can embed them).
+    assets = run_dir / "assets"
+    assets.mkdir(parents=True, exist_ok=True)
     for gi, samples in enumerate(grouped.values()):
         fig_name = "standard_mel.png" if gi == 0 else "extreme_mel.png"
         _plot_samples(preview / fig_name, samples, sr)
+        shutil.copy2(preview / fig_name, assets / fig_name)
 
     _write_html(preview, grouped, f"best.pt epoch {epoch}")
 

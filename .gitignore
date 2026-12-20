@@ -12,7 +12,12 @@ wheels/
 .DS_Store
 dataset/
 .ipynb_checkpoints
-runs/
+# Training runs: keep notes and their assets, ignore all run artifacts
+runs/**
+!runs/*/
+!runs/*/note.md
+!runs/*/assets/
+!runs/*/assets/**
 
 # just contain the paper & code. Available anywhere: https://facebookresearch.github.io/DeFormer/
 deFormer
