@@ -1,0 +1,39 @@
+"""Local plugin store — copy to ``plugins.py`` (git-ignored) and customize.
+
+``load_store()`` maps a category name to a list of recipes. A recipe is either:
+
+- a pedalboard ``Plugin`` / ``Pedalboard`` instance (reused for every call), or
+- a callable ``recipe(rng: random.Random) -> Plugin`` (called per wetting, so it can
+  randomize parameters; ``rng`` is the one passed to ``wet(..., rng=...)``).
+
+External VST3/AU plugins are slow to load, so construct them once (e.g. with
+``functools.lru_cache``) and return the same instance from the recipe.
+"""
+
+from __future__ import annotations
+
+import random
+
+from vocal_de_effecter.recipes import builtin_recipes
+
+
+def load_store() -> dict[str, list]:
+    store = builtin_recipes()
+
+    # You can replace or extend any category, including multi-effect chains:
+    # store["reverb"] = [lambda rng: Pedalboard([Reverb(...), Delay(...)])]
+
+    # Example: load a third-party VST3 effect (pedalboard.VST3Plugin / AudioUnitPlugin).
+    # Discover plugin names in a bundle with:
+    #   VST3Plugin.get_plugin_names_for_file("/path/to/Plugin.vst3")
+    #
+    # import functools
+    # from pedalboard import VST3Plugin
+    #
+    # @functools.lru_cache(maxsize=None)
+    # def _my_fx():
+    #     return VST3Plugin("/path/to/Plugin.vst3", plugin_name="My FX")
+    #
+    # store["my_fx"] = [lambda rng: _my_fx()]
+
+    return store

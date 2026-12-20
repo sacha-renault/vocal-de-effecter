@@ -15,3 +15,6 @@ dataset/
 
 # just contain the paper & code. Available anywhere: https://facebookresearch.github.io/DeFormer/
 deFormer
+
+# local machine-specific plugin store (see src/vocal_de_effecter/plugins.py.example)
+src/vocal_de_effecter/plugins.py
