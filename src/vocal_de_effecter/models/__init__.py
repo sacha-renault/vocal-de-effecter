@@ -39,7 +39,7 @@ def build_model(model_cfg: Mapping[str, Any]) -> nn.Module:
 
 
 # Import modules for registration side effects.
-from vocal_de_effecter.models.stft_unet import STFTUNet  # noqa: E402,F401
-from vocal_de_effecter.models.wave_unet import IdentityModel, WaveUNet  # noqa: E402,F401
+from vocal_de_effecter.models.stft_unet import STFTUNet  # noqa: E402, F401, RUF100
+from vocal_de_effecter.models.wave_unet import IdentityModel, WaveUNet  # noqa: E402, F401, RUF100
 
-__all__ = ["register_model", "available_models", "build_model"]
+__all__ = ["available_models", "build_model", "register_model"]

@@ -12,6 +12,7 @@ wheels/
 .DS_Store
 dataset/
 .ipynb_checkpoints
+runs/
 
 # just contain the paper & code. Available anywhere: https://facebookresearch.github.io/DeFormer/
 deFormer

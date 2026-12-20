@@ -63,13 +63,13 @@ def _make_loader(
     shuffle: bool,
     seed: int | None = None,
 ) -> DataLoader:
-    kwargs: dict[str, Any] = dict(
-        batch_size=batch_size,
-        shuffle=shuffle,
-        num_workers=num_workers,
-        pin_memory=False,
-        drop_last=False,
-    )
+    kwargs: dict[str, Any] = {
+        "batch_size": batch_size,
+        "shuffle": shuffle,
+        "num_workers": num_workers,
+        "pin_memory": False,
+        "drop_last": False,
+    }
     if num_workers > 0:
         kwargs["persistent_workers"] = True
     if shuffle and seed is not None:
