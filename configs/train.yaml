@@ -1,0 +1,57 @@
+run:
+  name: stft_unet_v1
+  dir: runs
+  seed: 42
+  device: auto
+
+data:
+  root: dataset/VocalSet/FULL
+  sample_rate: 32000
+  crop_seconds: 2.0
+  min_crop_rms: 0.01
+  crop_attempts: 8
+  target_rms: 0.08
+  batch_size: 8
+  num_workers: 4
+  train_singers: null  # default: all singers not in val/test
+  val_singers: [female6, male11]
+  test_singers: [female2, female8, male3, male5, male10]
+  wet:
+    min_effects: 1
+    max_effects: 4
+    p_identity: 0.05
+    match_rms: true
+    uniform_weights: false
+    categories: null  # null = all store categories
+
+model:
+  name: stft_unet
+  n_fft: 1024
+  hop_length: 256
+  base_channels: 32
+  channel_mults: [1, 2, 4, 6, 8]
+  mask_scale: 2.0
+
+loss:
+  l1_weight: 15.0
+  stft_weight: 1.0
+  complex_weight: 10.0
+  fft_sizes: [512, 1024, 2048]
+
+train:
+  epochs: 30
+  lr: 0.0003
+  weight_decay: 0.01
+  grad_clip: 1.0
+  scheduler: cosine
+  warmup_steps: 150
+  min_lr_ratio: 0.05
+  limit_train_batches: null
+  limit_val_batches: null
+  limit_test_batches: null
+  log_every: 25
+  val_every: 1
+  sample_every: 0  # >0 shows val samples every N epochs; test samples always shown at end
+  n_show_samples: 4
+  early_stopping_patience: 0
+  max_steps: null

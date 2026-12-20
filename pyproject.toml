@@ -10,11 +10,14 @@ requires-python = ">=3.12"
 dependencies = [
     "matplotlib>=3.11.2",
     "pedalboard>=0.9.26",
+    "pyyaml>=6.0.5",
+    "tensorboard>=2.22.0",
     "torch>=2.16.0",
+    "tqdm>=4.70.2",
 ]
 
 [project.scripts]
-vocal-de-effecter = "vocal_de_effecter:main"
+train = "vocal_de_effecter.train:main"
 
 [build-system]
 requires = ["uv_build>=0.12.10,<0.13.0"]

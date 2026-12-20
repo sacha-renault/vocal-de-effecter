@@ -9,7 +9,7 @@ import torch
 from pedalboard import Pedalboard, Plugin
 
 from vocal_de_effecter.audio import Audio
-from vocal_de_effecter.recipes import Recipe, builtin_recipes
+from vocal_de_effecter.recipes import DEFAULT_CATEGORY_WEIGHTS, Recipe, builtin_recipes
 
 Store = Mapping[str, Sequence[Recipe]]
 
@@ -93,16 +93,26 @@ def sample_chain(
     rng: random.Random,
     *,
     min_effects: int = 1,
-    max_effects: int = 5,
+    max_effects: int = 4,
+    weights: Mapping[str, float] | None = DEFAULT_CATEGORY_WEIGHTS,
 ) -> list[str]:
-    """Sample a random category chain (categories drawn with replacement)."""
+    """Sample a random category chain (categories drawn with replacement).
+
+    When ``weights`` is a mapping, each category's weight defaults to ``1.0`` if not listed;
+    pass ``weights=None`` for uniform sampling.
+    """
     if min_effects < 1:
         raise ValueError(f"min_effects must be >= 1, got {min_effects}")
     if max_effects < min_effects:
         raise ValueError(f"max_effects ({max_effects}) must be >= min_effects ({min_effects})")
     categories = list(store)
     n_effects = rng.randint(min_effects, max_effects)
-    return [rng.choice(categories) for _ in range(n_effects)]
+    if weights is None:
+        return [rng.choice(categories) for _ in range(n_effects)]
+    cat_weights = [float(weights.get(cat, 1.0)) for cat in categories]
+    if any(w < 0.0 for w in cat_weights) or sum(cat_weights) <= 0.0:
+        raise ValueError(f"category weights must be non-negative with positive sum, got {cat_weights}")
+    return rng.choices(categories, weights=cat_weights, k=n_effects)
 
 
 def wet(
@@ -111,7 +121,9 @@ def wet(
     *,
     chain: Sequence[str] | None = None,
     min_effects: int = 1,
-    max_effects: int = 5,
+    max_effects: int = 4,
+    weights: Mapping[str, float] | None = DEFAULT_CATEGORY_WEIGHTS,
+    match_rms: bool = True,
     store: Store | None = None,
     rng: random.Random | None = None,
 ) -> Audio:
@@ -122,14 +134,10 @@ def wet(
     - ``chain=["reverb", "distortion", "reverb"]``: apply these categories in order, allowing
       repeated categories (each step picks a random recipe from its category).
     - neither: sample a random chain of ``min_effects``..``max_effects`` categories (with
-      replacement) uniformly from the store.
+      replacement) from the store, weighted by ``weights`` (pass ``weights=None`` for uniform).
 
-    Within a category one recipe is picked uniformly; callable recipes receive ``rng`` so
-    sampling and randomized parameters are reproducible when a seeded ``random.Random`` is
-    passed.
-
-    Returns a new ``Audio`` with the same sample rate, shape, dtype, and device as the input
-    (processed on CPU via pedalboard; output is padded/cropped to the input length).
+    When ``match_rms=True`` (default), the output RMS is rescaled toward the input RMS (clamped
+    to ``[0.25, 4.0]``x) so multi-effect chains don't introduce arbitrary loudness jumps.
     """
     if category is not None and chain is not None:
         raise ValueError("pass either category or chain, not both")
@@ -142,7 +150,9 @@ def wet(
     elif category is not None:
         categories = [category]
     else:
-        categories = sample_chain(store, rng, min_effects=min_effects, max_effects=max_effects)
+        categories = sample_chain(
+            store, rng, min_effects=min_effects, max_effects=max_effects, weights=weights
+        )
 
     for cat in categories:
         if cat not in store:
@@ -154,15 +164,24 @@ def wet(
         recipe = rng.choice(list(store[cat]))
         plugin = _resolve(recipe, rng)
         current = _apply_plugin(current, plugin)
+
+    if match_rms and audio.num_samples > 0:
+        dry_rms = audio.data.detach().float().pow(2).mean().sqrt()
+        wet_rms = current.data.detach().float().pow(2).mean().sqrt()
+        if dry_rms > 1e-5 and wet_rms > 1e-5:
+            gain = float((dry_rms / wet_rms).clamp(0.25, 4.0).item())
+            current = Audio(current.data * gain, current.sr)
+
     return current
 
 
 __all__ = [
-    "Pedalboard",
-    "Recipe",
     "Store",
-    "clear_store_cache",
+    "Recipe",
+    "Pedalboard",
+    "DEFAULT_CATEGORY_WEIGHTS",
     "get_store",
+    "clear_store_cache",
     "sample_chain",
     "wet",
 ]

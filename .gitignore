@@ -18,3 +18,5 @@ deFormer
 
 # local machine-specific plugin store (see src/vocal_de_effecter/plugins.py.example)
 src/vocal_de_effecter/plugins.py
+
+*.pt
